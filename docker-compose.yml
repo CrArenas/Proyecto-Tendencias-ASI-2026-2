@@ -1,0 +1,69 @@
+name: accesolab
+
+services:
+  mosquitto:
+    build: ./mosquitto
+    ports:
+      - "1883:1883"
+    healthcheck:
+      test: ["CMD", "mosquitto_sub", "-t", "$$SYS/#", "-C", "1", "-W", "3"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: accesolab
+      POSTGRES_USER: accesolab
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U accesolab -d accesolab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://accesolab:${DB_PASSWORD}@db:5432/accesolab
+      MQTT_HOST: mosquitto
+      PIN_PEPPER: ${PIN_PEPPER}
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_USER: ${ADMIN_USER}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      MAX_FAILED_ATTEMPTS: ${MAX_FAILED_ATTEMPTS}
+      LOCKOUT_SECONDS: ${LOCKOUT_SECONDS}
+      UNLOCK_SECONDS: ${UNLOCK_SECONDS}
+      DOOR_OPEN_MAX_SECONDS: ${DOOR_OPEN_MAX_SECONDS}
+      TZ: America/Bogota
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+
+  device-sim:
+    build: ./device-sim
+    environment:
+      MQTT_HOST: mosquitto
+      DEVICE_ID: lab1
+    ports:
+      - "8081:8081"
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  db-data:

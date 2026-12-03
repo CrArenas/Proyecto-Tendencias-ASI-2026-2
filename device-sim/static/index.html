@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AccesoLab · Dispositivo simulado</title>
+<style>
+  :root {
+    --bg: #14161a; --case: #23262d; --case-edge: #343842; --text: #e7e9ee; --muted: #a3a9b6;
+    --lcd-bg: #1c2b12; --lcd-text: #b8f27c; --key: #3a3f4a; --key-hover: #474d5a;
+    --ok: #3ecf75; --bad: #ff6b6b; --warn: #f5b942; --focus: #7cb8ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg);
+         color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+  main { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  h1 { font-size: 1.1rem; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: .875rem; margin: 0 0 16px; }
+  .device { background: var(--case); border: 1px solid var(--case-edge); border-radius: 18px; padding: 24px; width: 300px;
+            box-shadow: 0 12px 32px rgba(0,0,0,.45); }
+  .lcd { background: var(--lcd-bg); color: var(--lcd-text); font: 1.25rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace;
+         border-radius: 6px; padding: 10px 12px; border: 3px solid #0d140a; white-space: pre; letter-spacing: .04em; }
+  .leds { display: flex; gap: 16px; margin: 16px 0; font-size: .875rem; color: var(--muted); }
+  .led { display: inline-flex; align-items: center; gap: 6px; }
+  .led::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, #555); box-shadow: 0 0 8px var(--dot, transparent); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .keypad button { min-height: 56px; font-size: 1.35rem; font-weight: 600; color: var(--text); background: var(--key);
+                   border: 1px solid var(--case-edge); border-radius: 10px; cursor: pointer; transition: background .15s, transform .1s; }
+  .keypad button:hover { background: var(--key-hover); }
+  .keypad button:active { transform: scale(.96); }
+  .keypad button small { display: block; font-size: .7rem; font-weight: 400; color: var(--muted); }
+  button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .door-panel { background: var(--case); border: 1px solid var(--case-edge); border-radius: 18px; padding: 24px; width: 260px; }
+  .door { height: 220px; border-radius: 6px 6px 0 0; border: 6px solid #6b5137; border-bottom: none; position: relative;
+          background: #0f1013; perspective: 600px; margin-bottom: 16px; }
+  .door-leaf { position: absolute; inset: 0; background: linear-gradient(90deg, #8a6a48, #7a5c3d); transform-origin: left center;
+               transition: transform .5s ease; }
+  .door-leaf::after { content: ""; position: absolute; right: 14px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: #d9c38f; }
+  .door.open .door-leaf { transform: rotateY(-70deg); }
+  .door-btn { width: 100%; min-height: 48px; font-size: 1rem; font-weight: 600; border-radius: 10px; cursor: pointer;
+              border: 1px solid var(--case-edge); background: var(--key); color: var(--text); }
+  .door-btn:hover { background: var(--key-hover); }
+  .status { font-size: .9rem; margin: 8px 0 0; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="device" aria-labelledby="device-title">
+    <h1 id="device-title">Dispositivo <span id="device-id">lab1</span></h1>
+    <p class="hint">ESP32 simulado. También puedes teclear: dígitos, Enter = #, Esc = *.</p>
+    <div class="lcd" id="lcd" role="status" aria-live="polite">&nbsp;
+&nbsp;</div>
+    <div class="leds">
+      <span class="led" id="led-mqtt">MQTT</span>
+      <span class="led" id="led-lock">Cerradura</span>
+    </div>
+    <div class="keypad" id="keypad">
+      <button data-key="1">1</button><button data-key="2">2</button><button data-key="3">3</button>
+      <button data-key="4">4</button><button data-key="5">5</button><button data-key="6">6</button>
+      <button data-key="7">7</button><button data-key="8">8</button><button data-key="9">9</button>
+      <button data-key="*" aria-label="Borrar">*<small>borrar</small></button>
+      <button data-key="0">0</button>
+      <button data-key="#" aria-label="Enviar">#<small>enviar</small></button>
+    </div>
+  </section>
+
+  <section class="door-panel" aria-labelledby="door-title">
+    <h1 id="door-title">Puerta del laboratorio</h1>
+    <p class="hint">Sensor magnético en el marco.</p>
+    <div class="door" id="door"><div class="door-leaf"></div></div>
+    <button class="door-btn" id="door-btn">Abrir puerta</button>
+    <p class="status" id="door-status" aria-live="polite"></p>
+  </section>
+</main>
+
+<script>
+  let state = null;
+  const $ = (id) => document.getElementById(id);
+
+  async function post(url, body) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (res.ok) render(await res.json());
+  }
+
+  function render(s) {
+    state = s;
+    $("device-id").textContent = s.device_id;
+    $("lcd").textContent = s.lcd[0].padEnd(16) + "\n" + s.lcd[1].padEnd(16);
+    setLed("led-mqtt", s.connected ? "var(--ok)" : "var(--bad)", s.connected ? "MQTT conectado" : "MQTT sin conexión");
+    setLed("led-lock", s.locked ? "var(--bad)" : "var(--ok)", s.locked ? "Cerradura cerrada" : "Cerradura abierta");
+    $("door").classList.toggle("open", s.door_open);
+    $("door-btn").textContent = s.door_open ? "Cerrar puerta" : "Abrir puerta";
+    $("door-status").textContent = s.door_open
+      ? (s.locked ? "Puerta abierta con la cerradura cerrada: el backend lo registra como forzada." : "Puerta abierta.")
+      : "Puerta cerrada.";
+  }
+
+  function setLed(id, color, label) {
+    const el = $(id);
+    el.style.setProperty("--dot", color);
+    el.textContent = label;
+  }
+
+  $("keypad").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-key]");
+    if (btn) post("/api/key", { key: btn.dataset.key });
+  });
+  $("door-btn").addEventListener("click", () => state && post("/api/door", { open: !state.door_open }));
+  document.addEventListener("keydown", (e) => {
+    const key = /^\d$/.test(e.key) ? e.key : e.key === "Enter" ? "#" : e.key === "Escape" || e.key === "Backspace" ? "*" : null;
+    // Enter sobre un botón enfocado ya lo activa: no lo dupliquemos como "#".
+    if (key === "#" && document.activeElement?.tagName === "BUTTON") return;
+    if (key) { e.preventDefault(); post("/api/key", { key }); }
+  });
+
+  async function poll() {
+    try { render(await (await fetch("/api/state")).json()); } catch { /* el contenedor se está reiniciando */ }
+  }
+  poll();
+  setInterval(poll, 400);
+</script>
+</body>
+</html>
