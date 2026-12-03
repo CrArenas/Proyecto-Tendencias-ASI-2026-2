@@ -1,111 +1,178 @@
-import { Badge, ErrorBanner, REASONS, formatDate, usePolling } from "../shared";
+import { ArrowRight, LockSimple, LockSimpleOpen, Password, PlugsConnected, Siren } from "@phosphor-icons/react";
+import { Chip, EmptyState, ErrorBanner, LiveIndicator, REASONS, Skeleton, relativeTime, useNow, usePolling } from "../shared";
+import Timeline from "./Timeline";
 
-function DeviceCard({ device }) {
+const MAX_ATTEMPTS = 3; // MAX_FAILED_ATTEMPTS del backend (.env)
+
+function Face({ side, title, children }) {
+  return (
+    <div className={`face face-${side}`}>
+      <h2 className="face-title">{title}</h2>
+      <dl className="face-list">{children}</dl>
+    </div>
+  );
+}
+
+function Row({ label, children }) {
+  return (
+    <div className="face-row">
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function DoorPanel({ device, lastAttempt, pendingAlerts, now, onNavigate }) {
   const keypadLocked = device.keypad_locked_seconds != null;
   return (
-    <section className="card device-card" aria-label={`Dispositivo ${device.device_id}`}>
-      <h3>Laboratorio · {device.device_id}</h3>
-      <dl className="device-grid">
-        <div>
-          <dt>Cerradura</dt>
-          <dd>
-            {device.locked ? <Badge tone="neutral">Cerrada</Badge> : <Badge tone="ok">Abierta</Badge>}
-          </dd>
+    <section className="janus-panel" aria-label={`Puerta del laboratorio ${device.device_id}`}>
+      <Face side="out" title="Afuera">
+        <Row label="Teclado">
+          {keypadLocked ? (
+            <Chip tone="bad" icon={Password}>
+              Bloqueado {device.keypad_locked_seconds} s
+            </Chip>
+          ) : (
+            <Chip tone="ok" icon={Password}>
+              Listo para un PIN
+            </Chip>
+          )}
+        </Row>
+        <Row label="PIN fallidos seguidos">
+          <span className="attempts" aria-label={`${device.failed_attempts} de ${MAX_ATTEMPTS}`}>
+            {Array.from({ length: MAX_ATTEMPTS }, (_, i) => (
+              <span key={i} className={i < device.failed_attempts ? "on" : ""} />
+            ))}
+          </span>
+        </Row>
+        <Row label="Último intento">
+          {lastAttempt ? (
+            <span className="last-attempt">
+              <strong>{lastAttempt.user_name ?? "PIN no registrado"}</strong>
+              <span className={lastAttempt.granted ? "text-ok" : "text-bad"}>
+                {REASONS[lastAttempt.reason]}, {relativeTime(lastAttempt.created_at, now)}
+              </span>
+            </span>
+          ) : (
+            <span className="muted">Nadie ha marcado todavía</span>
+          )}
+        </Row>
+      </Face>
+
+      <div className="door-col">
+        <div className={`door ${device.door_open ? "is-open" : ""}`} aria-hidden="true">
+          <div className="door-leaf">
+            <span className="door-knob" />
+          </div>
         </div>
-        <div>
-          <dt>Puerta</dt>
-          <dd>
-            {device.door_open ? (
-              <Badge tone="warn">Abierta · {device.door_open_seconds} s</Badge>
-            ) : (
-              <Badge tone="neutral">Cerrada</Badge>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>Teclado</dt>
-          <dd>
-            {keypadLocked ? (
-              <Badge tone="bad">Bloqueado · {device.keypad_locked_seconds} s</Badge>
-            ) : (
-              <Badge tone="ok">Activo</Badge>
-            )}
-          </dd>
-        </div>
-        <div>
-          <dt>PIN fallidos seguidos</dt>
-          <dd className="num">{device.failed_attempts}</dd>
-        </div>
-      </dl>
+        <p className="door-caption">
+          {device.door_open ? `Abierta hace ${device.door_open_seconds} s` : "Cerrada"}
+        </p>
+        <span className="door-id mono">{device.device_id}</span>
+      </div>
+
+      <Face side="in" title="Adentro">
+        <Row label="Cerradura">
+          {device.locked ? (
+            <Chip tone="neutral" icon={LockSimple}>
+              Asegurada
+            </Chip>
+          ) : (
+            <Chip tone="ok" icon={LockSimpleOpen}>
+              Liberada
+            </Chip>
+          )}
+        </Row>
+        <Row label="Puerta">
+          {device.door_open ? <Chip tone="warn">Abierta</Chip> : <Chip tone="neutral">Cerrada</Chip>}
+        </Row>
+        <Row label="Alertas sin atender">
+          {pendingAlerts ? (
+            <button className="link-btn text-bad" onClick={() => onNavigate("alerts")}>
+              <Siren size={16} weight="fill" aria-hidden="true" />
+              {pendingAlerts} {pendingAlerts === 1 ? "alerta" : "alertas"}
+              <ArrowRight size={14} weight="bold" aria-hidden="true" />
+            </button>
+          ) : (
+            <span className="muted">Ninguna</span>
+          )}
+        </Row>
+      </Face>
     </section>
   );
 }
 
-export default function StatusView() {
+export default function StatusView({ onNavigate }) {
+  const now = useNow();
   const status = usePolling("/status", 1500);
-  const logs = usePolling("/access-logs?limit=8", 1500);
+  const logs = usePolling("/access-logs?limit=6", 1500);
   const s = status.data;
 
   return (
     <>
-      <h1>Estado en vivo</h1>
+      <header className="page-head">
+        <div>
+          <h1>La puerta</h1>
+          <p className="muted">Lo que pasa afuera, en el teclado, y adentro, en la cerradura.</p>
+        </div>
+        <LiveIndicator updatedAt={status.updatedAt} error={status.error} now={now} />
+      </header>
       <ErrorBanner message={status.error} />
-      {s && (
-        <>
-          <div className="kpis">
-            <div className="card kpi">
-              <span className="kpi-value">{s.granted_today}</span>
-              <span className="kpi-label">Accesos concedidos hoy</span>
-            </div>
-            <div className="card kpi">
-              <span className="kpi-value">{s.denied_today}</span>
-              <span className="kpi-label">Intentos denegados hoy</span>
-            </div>
-            <div className={`card kpi ${s.pending_alerts ? "kpi-alert" : ""}`}>
-              <span className="kpi-value">{s.pending_alerts}</span>
-              <span className="kpi-label">Alertas sin atender</span>
-            </div>
-          </div>
-          {s.devices.length === 0 ? (
-            <p className="card muted">Ningún dispositivo ha reportado su estado todavía.</p>
-          ) : (
-            s.devices.map((d) => <DeviceCard key={d.device_id} device={d} />)
-          )}
-        </>
-      )}
-      <h2>Últimos intentos</h2>
-      <AccessTable rows={logs.data} />
-    </>
-  );
-}
 
-export function AccessTable({ rows }) {
-  if (!rows) return null;
-  if (rows.length === 0) return <p className="card muted">Aún no hay intentos de acceso.</p>;
-  return (
-    <div className="card table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Fecha</th>
-            <th scope="col">Usuario</th>
-            <th scope="col">Dispositivo</th>
-            <th scope="col">Resultado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td className="num">{formatDate(r.created_at)}</td>
-              <td>{r.user_name ?? <span className="muted">Desconocido</span>}</td>
-              <td>{r.device_id}</td>
-              <td>
-                <Badge tone={r.granted ? "ok" : "bad"}>{REASONS[r.reason] ?? r.reason}</Badge>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+      {!s ? (
+        <Skeleton height={260} count={1} />
+      ) : s.devices.length === 0 ? (
+        <EmptyState icon={PlugsConnected} title="Ningún dispositivo ha reportado todavía">
+          Arranca el dispositivo del laboratorio y su estado aparecerá aquí.
+        </EmptyState>
+      ) : (
+        s.devices.map((d) => (
+          <DoorPanel
+            key={d.device_id}
+            device={d}
+            lastAttempt={logs.data?.find((l) => l.device_id === d.device_id)}
+            pendingAlerts={s.pending_alerts}
+            now={now}
+            onNavigate={onNavigate}
+          />
+        ))
+      )}
+
+      {s && (
+        <section className="tally" aria-label="Resumen de hoy">
+          <div>
+            <span className="tally-num mono">{s.granted_today}</span>
+            <span className="tally-label">entradas hoy</span>
+          </div>
+          <div>
+            <span className="tally-num mono">{s.denied_today}</span>
+            <span className="tally-label">intentos denegados</span>
+          </div>
+          <div className={s.pending_alerts ? "tally-alert" : ""}>
+            <span className="tally-num mono">{s.pending_alerts}</span>
+            <span className="tally-label">alertas por atender</span>
+          </div>
+        </section>
+      )}
+
+      <section className="section">
+        <div className="section-head">
+          <h2>Movimiento reciente</h2>
+          <button className="link-btn" onClick={() => onNavigate("logs")}>
+            Ver la bitácora completa
+            <ArrowRight size={14} weight="bold" aria-hidden="true" />
+          </button>
+        </div>
+        {!logs.data ? (
+          <Skeleton height={56} />
+        ) : logs.data.length === 0 ? (
+          <EmptyState icon={Password} title="Sin movimiento todavía">
+            Cuando alguien marque un PIN en el teclado, aparecerá aquí.
+          </EmptyState>
+        ) : (
+          <Timeline rows={logs.data} now={now} />
+        )}
+      </section>
+    </>
   );
 }

@@ -1,21 +1,37 @@
 import { useEffect, useState } from "react";
+import { ClockCounterClockwise, Door, Moon, SignOut, Siren, Sun, UsersThree } from "@phosphor-icons/react";
 import { auth } from "./api";
+import { JanusMark } from "./shared";
 import Login from "./views/Login";
 import StatusView from "./views/StatusView";
 import UsersView from "./views/UsersView";
 import LogsView from "./views/LogsView";
 import AlertsView from "./views/AlertsView";
 
-const TABS = [
-  { id: "status", label: "Estado", View: StatusView },
-  { id: "users", label: "Usuarios", View: UsersView },
-  { id: "logs", label: "Accesos", View: LogsView },
-  { id: "alerts", label: "Alertas", View: AlertsView },
+const SECTIONS = [
+  { id: "status", label: "Puerta", icon: Door, View: StatusView },
+  { id: "logs", label: "Bitácora", icon: ClockCounterClockwise, View: LogsView },
+  { id: "alerts", label: "Alertas", icon: Siren, View: AlertsView },
+  { id: "users", label: "Personas", icon: UsersThree, View: UsersView },
 ];
+
+const THEME_KEY = "janus-theme";
+
+function useTheme() {
+  const [theme, setTheme] = useState(
+    () => localStorage.getItem(THEME_KEY) ?? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"),
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
+  return [theme, () => setTheme(theme === "dark" ? "light" : "dark")];
+}
 
 export default function App() {
   const [loggedIn, setLoggedIn] = useState(Boolean(auth.get()));
-  const [tab, setTab] = useState("status");
+  const [section, setSection] = useState("status");
+  const [theme, toggleTheme] = useTheme();
 
   useEffect(() => {
     const onLogout = () => setLoggedIn(false);
@@ -25,38 +41,49 @@ export default function App() {
 
   if (!loggedIn) return <Login onSuccess={() => setLoggedIn(true)} />;
 
-  const { View } = TABS.find((t) => t.id === tab);
+  const { View } = SECTIONS.find((s) => s.id === section);
   return (
-    <div className="layout">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true" />
-          Janus
+    <div className="shell">
+      <aside className="rail">
+        <div className="rail-brand" title="Janus">
+          <JanusMark size={30} />
         </div>
-        <nav aria-label="Secciones">
-          {TABS.map((t) => (
+        <nav className="rail-nav" aria-label="Secciones">
+          {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
-              key={t.id}
-              className={`tab ${t.id === tab ? "active" : ""}`}
-              aria-current={t.id === tab ? "page" : undefined}
-              onClick={() => setTab(t.id)}
+              key={id}
+              className={`rail-item ${id === section ? "active" : ""}`}
+              aria-current={id === section ? "page" : undefined}
+              onClick={() => setSection(id)}
             >
-              {t.label}
+              <Icon size={22} weight={id === section ? "fill" : "regular"} aria-hidden="true" />
+              <span>{label}</span>
             </button>
           ))}
         </nav>
-        <button
-          className="btn btn-ghost"
-          onClick={() => {
-            auth.clear();
-            setLoggedIn(false);
-          }}
-        >
-          Cerrar sesión
-        </button>
-      </header>
-      <main className="content">
-        <View />
+        <div className="rail-foot">
+          <button
+            className="rail-item"
+            onClick={toggleTheme}
+            aria-label={theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro"}
+          >
+            {theme === "dark" ? <Sun size={22} aria-hidden="true" /> : <Moon size={22} aria-hidden="true" />}
+            <span>Tema</span>
+          </button>
+          <button
+            className="rail-item"
+            onClick={() => {
+              auth.clear();
+              setLoggedIn(false);
+            }}
+          >
+            <SignOut size={22} aria-hidden="true" />
+            <span>Salir</span>
+          </button>
+        </div>
+      </aside>
+      <main className="stage" key={section}>
+        <View onNavigate={setSection} />
       </main>
     </div>
   );
