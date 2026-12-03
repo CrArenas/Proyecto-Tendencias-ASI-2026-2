@@ -18,7 +18,7 @@ KEYS = set("0123456789*#")
 firmware = Firmware(device_id=os.environ.get("DEVICE_ID", "lab1"), host=os.environ.get("MQTT_HOST", "mosquitto"))
 firmware.setup()
 
-app = FastAPI(title="AccesoLab - dispositivo simulado")
+app = FastAPI(title="Umbral - dispositivo simulado")
 
 
 class KeyIn(BaseModel):

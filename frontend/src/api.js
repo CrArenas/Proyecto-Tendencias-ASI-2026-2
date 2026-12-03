@@ -1,6 +1,6 @@
 // Cliente de la API REST del backend (Nginx reenvía /api al contenedor backend).
 
-const TOKEN_KEY = "accesolab-token";
+const TOKEN_KEY = "umbral-token";
 
 export const auth = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -25,7 +25,7 @@ export async function api(path, { method = "GET", body } = {}) {
   });
   if (res.status === 401 && path !== "/login") {
     auth.clear();
-    window.dispatchEvent(new Event("accesolab:logout"));
+    window.dispatchEvent(new Event("umbral:logout"));
   }
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));

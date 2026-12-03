@@ -28,7 +28,7 @@ export default function Login({ onSuccess }) {
       <form className="card login" onSubmit={submit}>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          AccesoLab
+          Umbral
         </div>
         <p className="muted">Control de acceso al laboratorio</p>
         <label>

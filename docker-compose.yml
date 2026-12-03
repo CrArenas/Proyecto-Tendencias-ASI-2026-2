@@ -1,4 +1,4 @@
-name: accesolab
+name: umbral
 
 services:
   mosquitto:
@@ -14,13 +14,13 @@ services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: accesolab
-      POSTGRES_USER: accesolab
+      POSTGRES_DB: umbral
+      POSTGRES_USER: umbral
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U accesolab -d accesolab"]
+      test: ["CMD-SHELL", "pg_isready -U umbral -d umbral"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -28,7 +28,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg://accesolab:${DB_PASSWORD}@db:5432/accesolab
+      DATABASE_URL: postgresql+psycopg://umbral:${DB_PASSWORD}@db:5432/umbral
       MQTT_HOST: mosquitto
       PIN_PEPPER: ${PIN_PEPPER}
       JWT_SECRET: ${JWT_SECRET}

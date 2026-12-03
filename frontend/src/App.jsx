@@ -19,8 +19,8 @@ export default function App() {
 
   useEffect(() => {
     const onLogout = () => setLoggedIn(false);
-    window.addEventListener("accesolab:logout", onLogout);
-    return () => window.removeEventListener("accesolab:logout", onLogout);
+    window.addEventListener("umbral:logout", onLogout);
+    return () => window.removeEventListener("umbral:logout", onLogout);
   }, []);
 
   if (!loggedIn) return <Login onSuccess={() => setLoggedIn(true)} />;
@@ -31,7 +31,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          AccesoLab
+          Umbral
         </div>
         <nav aria-label="Secciones">
           {TABS.map((t) => (

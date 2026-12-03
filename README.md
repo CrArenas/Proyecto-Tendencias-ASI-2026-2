@@ -1,4 +1,6 @@
-# AccesoLab: control de acceso IoT para laboratorios
+# Umbral: control de acceso IoT para laboratorios
+
+> El umbral es el punto exacto de la puerta donde se decide quién pasa. Eso es lo que hace este sistema.
 
 Proyecto final de **Tendencias en Administración de Sistemas Informáticos** (UNAL Manizales, 2026-2).
 
@@ -6,7 +8,7 @@ Integrantes: Gabriel Eduardo Franco Obando, María Angélica Castaño Álvarez y
 
 ## Problema
 
-Los laboratorios de la universidad se abren con llave física. No queda registro de quién entró ni a qué hora, una llave prestada da acceso a cualquier hora y nadie se entera si la puerta se fuerza o se deja abierta. AccesoLab reemplaza la llave por un teclado con PIN conectado por MQTT a un backend. El backend decide quién entra según su rol y su horario, guarda cada intento y genera alertas de seguridad.
+Los laboratorios de la universidad se abren con llave física. No queda registro de quién entró ni a qué hora, una llave prestada da acceso a cualquier hora y nadie se entera si la puerta se fuerza o se deja abierta. Umbral reemplaza la llave por un teclado con PIN conectado por MQTT a un backend. El backend decide quién entra según su rol y su horario, guarda cada intento y genera alertas de seguridad.
 
 ## Arquitectura
 
@@ -37,12 +39,12 @@ Los laboratorios de la universidad se abren con llave física. No queda registro
 
 | Tópico | Sentido | Contenido |
 |---|---|---|
-| `accesolab/DEVICE/access/request` | dispositivo → backend | `{"pin": "1234"}` |
-| `accesolab/DEVICE/access/response` | backend → dispositivo | `{"granted": true, "reason": "concedido", "message": "...", "name": "..."}` |
-| `accesolab/DEVICE/lock/cmd` | backend → dispositivo | `{"action": "unlock", "seconds": 5}` |
-| `accesolab/DEVICE/keypad/cmd` | backend → dispositivo | `{"action": "lock", "seconds": 60}` |
-| `accesolab/DEVICE/lock/state` | dispositivo → backend (retenido) | `{"locked": false}` |
-| `accesolab/DEVICE/door/state` | dispositivo → backend (retenido) | `{"open": true}` |
+| `umbral/DEVICE/access/request` | dispositivo → backend | `{"pin": "1234"}` |
+| `umbral/DEVICE/access/response` | backend → dispositivo | `{"granted": true, "reason": "concedido", "message": "...", "name": "..."}` |
+| `umbral/DEVICE/lock/cmd` | backend → dispositivo | `{"action": "unlock", "seconds": 5}` |
+| `umbral/DEVICE/keypad/cmd` | backend → dispositivo | `{"action": "lock", "seconds": 60}` |
+| `umbral/DEVICE/lock/state` | dispositivo → backend (retenido) | `{"locked": false}` |
+| `umbral/DEVICE/door/state` | dispositivo → backend (retenido) | `{"open": true}` |
 
 ### Flujo de un acceso
 
@@ -92,7 +94,7 @@ docker compose up -d --build
 Para ver los mensajes MQTT en vivo:
 
 ```bash
-docker compose exec mosquitto mosquitto_sub -t 'accesolab/#' -v
+docker compose exec mosquitto mosquitto_sub -t 'umbral/#' -v
 ```
 
 ### Usuarios de demostración
