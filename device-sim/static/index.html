@@ -36,7 +36,8 @@
   .door-leaf { position: absolute; inset: 0; background: linear-gradient(90deg, #8a6a48, #7a5c3d); transform-origin: left center;
                transition: transform .5s ease; }
   .door-leaf::after { content: ""; position: absolute; right: 14px; top: 50%; width: 10px; height: 10px; border-radius: 50%; background: #d9c38f; }
-  .door.open .door-leaf { transform: rotateY(-70deg); }
+  /* Abre hacia adentro: la hoja se aleja y no se sale del marco. */
+  .door.open .door-leaf { transform: rotateY(70deg); }
   .door-btn { width: 100%; min-height: 48px; font-size: 1rem; font-weight: 600; border-radius: 10px; cursor: pointer;
               border: 1px solid var(--case-edge); background: var(--key); color: var(--text); }
   .door-btn:hover { background: var(--key-hover); }
