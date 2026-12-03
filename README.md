@@ -1,6 +1,6 @@
-# Umbral: control de acceso IoT para laboratorios
+# Janus: control de acceso IoT para laboratorios
 
-> El umbral es el punto exacto de la puerta donde se decide quién pasa. Eso es lo que hace este sistema.
+> Jano (*Janus*) es el dios romano de las puertas: tiene una cara que mira hacia afuera y otra hacia adentro. Este sistema también: el dispositivo en la puerta y el dashboard del administrador.
 
 Proyecto final de **Tendencias en Administración de Sistemas Informáticos** (UNAL Manizales, 2026-2).
 
@@ -8,7 +8,7 @@ Integrantes: Gabriel Eduardo Franco Obando, María Angélica Castaño Álvarez y
 
 ## Problema
 
-Los laboratorios de la universidad se abren con llave física. No queda registro de quién entró ni a qué hora, una llave prestada da acceso a cualquier hora y nadie se entera si la puerta se fuerza o se deja abierta. Umbral reemplaza la llave por un teclado con PIN conectado por MQTT a un backend. El backend decide quién entra según su rol y su horario, guarda cada intento y genera alertas de seguridad.
+Los laboratorios de la universidad se abren con llave física. No queda registro de quién entró ni a qué hora, una llave prestada da acceso a cualquier hora y nadie se entera si la puerta se fuerza o se deja abierta. Janus reemplaza la llave por un teclado con PIN conectado por MQTT a un backend. El backend decide quién entra según su rol y su horario, guarda cada intento y genera alertas de seguridad.
 
 ## Arquitectura
 
@@ -39,12 +39,12 @@ Los laboratorios de la universidad se abren con llave física. No queda registro
 
 | Tópico | Sentido | Contenido |
 |---|---|---|
-| `umbral/DEVICE/access/request` | dispositivo → backend | `{"pin": "1234"}` |
-| `umbral/DEVICE/access/response` | backend → dispositivo | `{"granted": true, "reason": "concedido", "message": "...", "name": "..."}` |
-| `umbral/DEVICE/lock/cmd` | backend → dispositivo | `{"action": "unlock", "seconds": 5}` |
-| `umbral/DEVICE/keypad/cmd` | backend → dispositivo | `{"action": "lock", "seconds": 60}` |
-| `umbral/DEVICE/lock/state` | dispositivo → backend (retenido) | `{"locked": false}` |
-| `umbral/DEVICE/door/state` | dispositivo → backend (retenido) | `{"open": true}` |
+| `janus/DEVICE/access/request` | dispositivo → backend | `{"pin": "1234"}` |
+| `janus/DEVICE/access/response` | backend → dispositivo | `{"granted": true, "reason": "concedido", "message": "...", "name": "..."}` |
+| `janus/DEVICE/lock/cmd` | backend → dispositivo | `{"action": "unlock", "seconds": 5}` |
+| `janus/DEVICE/keypad/cmd` | backend → dispositivo | `{"action": "lock", "seconds": 60}` |
+| `janus/DEVICE/lock/state` | dispositivo → backend (retenido) | `{"locked": false}` |
+| `janus/DEVICE/door/state` | dispositivo → backend (retenido) | `{"open": true}` |
 
 ### Flujo de un acceso
 
@@ -94,7 +94,7 @@ docker compose up -d --build
 Para ver los mensajes MQTT en vivo:
 
 ```bash
-docker compose exec mosquitto mosquitto_sub -t 'umbral/#' -v
+docker compose exec mosquitto mosquitto_sub -t 'janus/#' -v
 ```
 
 ### Usuarios de demostración

@@ -19,7 +19,7 @@ import paho.mqtt.client as mqtt
 
 log = logging.getLogger(__name__)
 
-PREFIX = "umbral"
+PREFIX = "janus"
 RESPONSE_TIMEOUT = 5.0  # s esperando la respuesta del backend
 MESSAGE_SECONDS = 3.0  # s que dura un mensaje temporal en la LCD
 PIN_MIN, PIN_MAX = 4, 8
@@ -62,7 +62,7 @@ class Firmware:
 
     def __post_init__(self):
         self._lock = threading.Lock()
-        self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"umbral-{self.device_id}")
+        self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"janus-{self.device_id}")
         self._client.on_connect = self._on_connect
         self._client.on_disconnect = self._on_disconnect
         self._client.on_message = self._on_message

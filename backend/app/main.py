@@ -40,6 +40,6 @@ async def lifespan(app: FastAPI):
     bridge.stop()
 
 
-app = FastAPI(title="Umbral", lifespan=lifespan)
+app = FastAPI(title="Janus", lifespan=lifespan)
 app.include_router(public)
 app.include_router(router)

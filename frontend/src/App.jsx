@@ -19,8 +19,8 @@ export default function App() {
 
   useEffect(() => {
     const onLogout = () => setLoggedIn(false);
-    window.addEventListener("umbral:logout", onLogout);
-    return () => window.removeEventListener("umbral:logout", onLogout);
+    window.addEventListener("janus:logout", onLogout);
+    return () => window.removeEventListener("janus:logout", onLogout);
   }, []);
 
   if (!loggedIn) return <Login onSuccess={() => setLoggedIn(true)} />;
@@ -31,7 +31,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          Umbral
+          Janus
         </div>
         <nav aria-label="Secciones">
           {TABS.map((t) => (
