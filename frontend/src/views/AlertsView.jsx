@@ -73,7 +73,7 @@ export default function AlertsView() {
                 {!a.acknowledged && (
                   <button className="btn" onClick={() => acknowledge(a.id)}>
                     <Check size={16} weight="bold" aria-hidden="true" />
-                    Atendida
+                    Marcar como atendida
                   </button>
                 )}
               </li>
