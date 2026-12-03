@@ -187,7 +187,7 @@ button { cursor: pointer; }
 .attempts span { width: 26px; height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
 .attempts span.on { background: var(--bad); border-color: var(--bad); }
 
-.door-col { display: grid; justify-items: center; gap: 10px; }
+.door-col { display: grid; justify-items: center; gap: 14px; padding: 0 24px; }
 .door {
   width: 128px; height: 200px; padding: 8px 8px 0; border-radius: 8px 8px 0 0;
   background: var(--door); perspective: 700px; position: relative;
@@ -199,7 +199,8 @@ button { cursor: pointer; }
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
 }
 .door-knob { position: absolute; right: 12px; top: 52%; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
-.door.is-open .door-leaf { transform: rotateY(-62deg); }
+/* Abre hacia adentro: la hoja se aleja del espectador y no invade el texto de los lados. */
+.door.is-open .door-leaf { transform: rotateY(68deg); }
 .door.is-open { background: linear-gradient(180deg, var(--accent-soft), var(--door)); }
 .door-caption { font-weight: 600; }
 .door-id { font-size: 0.8rem; color: var(--muted); }
