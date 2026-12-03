@@ -10,7 +10,7 @@ import AlertsView from "./views/AlertsView";
 
 const SECTIONS = [
   { id: "status", label: "Puerta", icon: Door, View: StatusView },
-  { id: "logs", label: "Bitácora", icon: ClockCounterClockwise, View: LogsView },
+  { id: "logs", label: "Historial", icon: ClockCounterClockwise, View: LogsView },
   { id: "alerts", label: "Alertas", icon: Siren, View: AlertsView },
   { id: "users", label: "Personas", icon: UsersThree, View: UsersView },
 ];

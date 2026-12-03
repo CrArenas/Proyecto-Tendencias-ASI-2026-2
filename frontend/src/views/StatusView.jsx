@@ -159,7 +159,7 @@ export default function StatusView({ onNavigate }) {
         <div className="section-head">
           <h2>Movimiento reciente</h2>
           <button className="link-btn" onClick={() => onNavigate("logs")}>
-            Ver la bitácora completa
+            Ver el historial completo
             <ArrowRight size={14} weight="bold" aria-hidden="true" />
           </button>
         </div>

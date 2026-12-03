@@ -35,7 +35,7 @@ export default function LogsView() {
     <>
       <header className="page-head">
         <div>
-          <h1>Bitácora</h1>
+          <h1>Historial</h1>
           <p className="muted">Cada intento en el teclado, con quién fue y qué decidió el sistema.</p>
         </div>
       </header>
